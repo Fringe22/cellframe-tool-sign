@@ -33,4 +33,7 @@ amd64:linux.rwd.bld:
       - /opt/buildtools/prepare_environment.sh amd64-linux
     script:
       - mkdir build && cd build && cmake .. && make
+      - /opt/buildtools/deploy_files.sh pub_cellframe linux/cellframe-tool-sign/$CI_COMMIT_REF_NAME/ cellframe-tool-sign 
+
+
       
