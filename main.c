@@ -520,6 +520,8 @@ static dap_chain_datum_tx_t* json_parse_input_tx (json_object* a_json_in)
         return NULL;
     }
 
+    l_tx->header.ts_created = dap_time_now();
+
     for(size_t i = 0; i < l_items_count; ++i) {
         struct json_object *l_json_item_obj = json_object_array_get_idx(l_json_items, i);
         if(!l_json_item_obj || !json_object_is_type(l_json_item_obj, json_type_object)) {
@@ -812,7 +814,14 @@ static char* convert_tx_to_json_string(dap_chain_datum_tx_t *a_tx, bool a_beauty
     char *l_hash_str = NULL;
     char l_tmp_buf[DAP_TIME_STR_SIZE];
     json_object* json_arr_items = json_object_new_array();
-    //   const char *
+
+    dap_hash_fast_t l_tx_hash = {};
+    dap_hash_fast(a_tx, dap_chain_datum_tx_get_size(a_tx), &l_tx_hash);
+
+    json_object_object_add(json_obj_out, "datum_hash", json_object_new_string(dap_hash_fast_to_str_static(&l_tx_hash)));
+    json_object_object_add(json_obj_out, "timestamp", json_object_new_int64(a_tx->header.ts_created));
+    json_object_object_add(json_obj_out, "datum_type", json_object_new_string("tx"));
+
     TX_ITEM_ITER_TX(item, l_size, a_tx) {
         json_object* json_obj_item = json_object_new_object();
         switch (*item) {
@@ -975,10 +984,6 @@ static char* convert_tx_to_json_string(dap_chain_datum_tx_t *a_tx, bool a_beauty
     }
 
     json_object_object_add(json_obj_out, "items", json_arr_items);
-
-    json_object_object_add(json_obj_out, "timestamp", json_object_new_int64(dap_time_now()));
-    json_object_object_add(json_obj_out, "datum_type", json_object_new_string("tx"));
-
 
     const char *l_out_buf = json_object_to_json_string_ext(json_obj_out, a_beauty ? JSON_C_TO_STRING_PRETTY : JSON_C_TO_STRING_PLAIN);
     char *l_out = DAP_DUP_SIZE((void*)l_out_buf, strlen(l_out_buf));
