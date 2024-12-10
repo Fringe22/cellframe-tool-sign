@@ -819,7 +819,7 @@ static char* convert_tx_to_json_string(dap_chain_datum_tx_t *a_tx, bool a_beauty
     dap_hash_fast(a_tx, dap_chain_datum_tx_get_size(a_tx), &l_tx_hash);
 
     json_object_object_add(json_obj_out, "datum_hash", json_object_new_string(dap_hash_fast_to_str_static(&l_tx_hash)));
-    json_object_object_add(json_obj_out, "timestamp", json_object_new_int64(a_tx->header.ts_created));
+    json_object_object_add(json_obj_out, "ts_created", json_object_new_int64(a_tx->header.ts_created));
     json_object_object_add(json_obj_out, "datum_type", json_object_new_string("tx"));
 
     TX_ITEM_ITER_TX(item, l_size, a_tx) {
