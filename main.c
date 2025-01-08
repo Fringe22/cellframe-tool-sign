@@ -986,7 +986,7 @@ static char* convert_tx_to_json_string(dap_chain_datum_tx_t *a_tx, bool a_beauty
     json_object_object_add(json_obj_out, "items", json_arr_items);
 
     const char *l_out_buf = json_object_to_json_string_ext(json_obj_out, a_beauty ? JSON_C_TO_STRING_PRETTY : JSON_C_TO_STRING_PLAIN);
-    char *l_out = DAP_DUP_SIZE((void*)l_out_buf, strlen(l_out_buf));
+    char *l_out = dap_strdup(l_out_buf);
     json_object_put(json_obj_out);
 
     return l_out;
