@@ -499,7 +499,7 @@ static dap_chain_datum_tx_t* json_parse_input_tx (json_object* a_json_in)
         return NULL;
     }
     dap_chain_datum_tx_t *l_tx = NULL;
-    if (dap_chain_net_tx_create_by_json(a_json_in, NULL, NULL, &l_tx, NULL, NULL, NULL) == 0){
+    if (dap_chain_net_tx_create_by_json(a_json_in, NULL, NULL, &l_tx, NULL, NULL) == 0){
         return l_tx;
     } else {
         printf("Can't create tx\n\r");
