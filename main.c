@@ -38,6 +38,7 @@
 #include "json.h"
 #include "dap_chain_net_srv.h"
 #include "dap_chain_net_tx.h"
+#include "sha2.h"
 
 #define LOG_TAG "sign_tool"
 
@@ -55,6 +56,7 @@ static struct option const options[] =
   {"beauty", required_argument, 0, 'b'},
   {"get-addr", no_argument, 0, 'a'},
   {"net-id", required_argument, 0, 'i'},
+  {"sha256", no_argument, 0, 'h'},
   {"version", no_argument, 0, 'v'},
 };
 
@@ -78,10 +80,12 @@ void bad_option(){
             "\t-d, --path       specifies path to save wallet file\n\r"
             "\t-s, --sign-type  specifies wallet sign type. Available options: sig_dil, sig_falcon\n\r"
             "\t-z, --seed       specifies seed phrase\n\r"
+            "\t-h, --sha256     use sha256 hash function for seed hashing\n\r"
             "Wallet get address:\n\r"
             "\t-a, --get-addr   print wallet address in specified net\n\r"
             "\t-w, --wallet     specifies path to wallet file\n\r"
             "\t-z, --seed       specifies seed phrase\n\r"
+            "\t-h, --sha256     use sha256 hash function for seed hashing\n\r"
             "\t-i, --net-id     hex id of net\n\r"
             "Exapmple of usage for datum sign:\n\r\n\r"
             "\tUsing .dwallet file: cellframe-tool-sign --wallet /home/user1/wallets/mywal.dwallet -f ~/in.json -o ~/out.json\n\r\n\r"
@@ -91,10 +95,10 @@ void bad_option(){
             "Exapmple of usage for printing wallet address:\n\r\n\r"
             "\tBackbone net:\n\r"
             "\tUsing .dwallet file: cellframe-tool-sign --get-addr -w /home/user1/wallets/mywal.dcert -i 0x0404202200000000\n\r\n\r"
-            "\tUsing seed phrase: cellframe-tool-sign --get-addr -seed \"my seed phrase\" -s sig_dil -i 0x0404202200000000\n\r\n\r"
+            "\tUsing seed phrase: cellframe-tool-sign --get-addr --seed \"my seed phrase\" -s sig_dil -i 0x0404202200000000\n\r\n\r"
             "\tKelVPN net:\n\r"
             "\tUsing .dwallet file: cellframe-tool-sign --get-addr -w /home/user1/wallets/mywal.dcert -i 0x1807202300000000\n\r\n\r"
-            "\tUsing seed phrase: cellframe-tool-sign --get-addr -seed \"my seed phrase\" -s sig_dil -i 0x1807202300000000\n\r\n\r",
+            "\tUsing seed phrase: cellframe-tool-sign --get-addr --seed \"my seed phrase\" -s sig_dil -i 0x1807202300000000\n\r\n\r",
 
             dap_get_appname());
 
@@ -129,10 +133,10 @@ int main(int argc, char **argv)
     bool l_beautification = false;
     bool l_create_wallet = false;
     bool l_get_wallet_addr = false;
-
+    bool l_sha256_hash = false;
     int optc = 0;
     int option_index = 0;
-    while ((optc = getopt_long(argc, argv, "w:p:f:o:bcs:d:hz:ai:v", options, &option_index)) != -1){
+    while ((optc = getopt_long(argc, argv, "w:p:f:o:bcs:d:hz:ai:vh", options, &option_index)) != -1){
         switch(optc){
         case 'w':{
             l_wallet_str = dap_strdup(optarg);
@@ -170,6 +174,9 @@ int main(int argc, char **argv)
         case 'v':{
             print_version();
             return 0;
+        }break;
+        case 'h':{
+            l_sha256_hash = true;
         }break;
         default:
             bad_option();
@@ -215,8 +222,23 @@ int main(int argc, char **argv)
             printf("Wallet addr for net with id %"DAP_UINT64_FORMAT_X":\n\r%s\n\r", l_net_id_ui64, l_addr_str);
             return 0;
         } else if (l_seed_str && l_sign_type) {
-            const char* l_seed_hash_str = dap_get_data_hash_str(l_seed_str, strlen(l_seed_str)).s;
-            size_t l_restore_str_size = dap_strlen(l_seed_hash_str);
+            char l_seed_hash_str[DAP_CHAIN_HASH_FAST_STR_SIZE];
+            size_t l_restore_str_size = 0;
+            if (l_sha256_hash){
+                char hash[DAP_CHAIN_HASH_FAST_SIZE] = "", l_hash_str[DAP_CHAIN_HASH_FAST_STR_SIZE] = "";
+                sha256((uint8_t*)hash, (const uint8_t*)l_seed_str, strlen(l_seed_str));
+                l_hash_str[0] = '0';
+                l_hash_str[1] = 'x';
+                dap_htoa64(l_hash_str + 2, hash, DAP_CHAIN_HASH_FAST_SIZE);
+                l_hash_str[ DAP_CHAIN_HASH_FAST_STR_SIZE - 1 ] = '\0';
+
+                dap_strncpy(l_seed_hash_str, l_hash_str, DAP_CHAIN_HASH_FAST_STR_SIZE);
+                l_restore_str_size = dap_strlen(l_seed_hash_str);
+            } else {
+                char *l_hash_str = dap_get_data_hash_str(l_seed_str, strlen(l_seed_str)).s;
+                dap_strncpy(l_seed_hash_str, l_hash_str, DAP_CHAIN_HASH_FAST_STR_SIZE);
+                l_restore_str_size = dap_strlen(l_seed_hash_str);
+            }
             uint8_t *l_seed = NULL;
             size_t l_seed_size = 0;
             if (l_restore_str_size > 3 && !dap_strncmp(l_seed_hash_str, "0x", 2) && (!dap_is_hex_string(l_seed_hash_str + 2, l_restore_str_size - 2))) {
