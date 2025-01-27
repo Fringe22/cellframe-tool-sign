@@ -57,25 +57,26 @@ static struct option const options[] =
   {"get-addr", no_argument, 0, 'a'},
   {"net-id", required_argument, 0, 'i'},
   {"sha2", no_argument, 0, 'x'},
-  {"version", no_argument, 0, 'v'},
+  {"version0", no_argument, 0, '0'},
+  {"version", no_argument, 0, 'v'}
 };
 
 static dap_chain_datum_tx_t* json_parse_input_tx (json_object* a_in);
 static char* convert_tx_to_json_string(dap_chain_datum_tx_t *a_tx, bool a_beauty);
-static int s_wallet_create(const char *a_wallet_path, const char *a_wallet_name, const char *a_pass, const char *a_sig_type, const char *a_seed, bool a_sha256_seed);
+static int s_wallet_create(const char *a_wallet_path, const char *a_wallet_name, const char *a_pass, const char *a_sig_type, const char *a_seed, bool a_sha256_seed, bool a_dashboard_compat);
 
 void bad_option(){
     printf("Usage: %s {{-w, --wallet <path_to_wallet_file> | -z, --seed <seed_phrase> -s <sign_type>} [OPTIONS] | {-c -w <wallet_name> -d <path_to_save_wallet_file> -s <sign_type> -z <seed_phrase>} | {-a {-w <path_to_wallet_file> | -z, --seed <seed_phrase> -s <sign_type>} -i 0x<net_id>}} \n\r"
             "Signs the datum passed to the input using specified wallet and sends its items in the json-format.\n\r"
             "Datum sign options:\n\r"
             "\t-w, --wallet     specifies path to the wallet for datum sign or wallet name\n\r"
-            "\t-p, --password     specifies walled password if needed\n\r"
+            "\t-p, --password   specifies walled password if needed\n\r"
             "\t-f, --filename   specifies input json-file with datum items. If not specified, it will be received from stdin\n\r"
             "\t-o, --out        specifies output json-file. If not specified, it will be sent into stdout\n\r"
             "\t-b, --beauty     enables output JSON beautification\n\r"
             "\t-z, --seed       specifies the seed phrase\n\r"
             "\t-s, --sign-type  specifies wallet sign type. Available options: sig_dil, sig_falcon\n\r"
-            "\t-x, --sha2     use sha256 hash function for seed hashing\n\r"
+            "\t-x, --sha2       use sha256 hash function for seed hashing\n\r"
             "\n\r"
             "\t-c, --create     creates the wallet -w with password -p\n\r"
             "Wallet creation options:\n\r"
@@ -83,13 +84,15 @@ void bad_option(){
             "\t-d, --path       specifies path to save wallet file\n\r"
             "\t-s, --sign-type  specifies wallet sign type. Available options: sig_dil, sig_falcon\n\r"
             "\t-z, --seed       specifies the seed phrase\n\r"
-            "\t-x, --sha2     use sha256 hash function for seed hashing\n\r"
+            "\t-x, --sha2       use sha256 hash function for seed hashing\n\r"
+            "\t-0, --version0   use legacy Dashboard-compatible hashing. Implies sha256 automatically\n\r"
             "Wallet get address:\n\r"
             "\t-a, --get-addr   prints wallet address in the specified net\n\r"
             "\t-w, --wallet     specifies path to the wallet file\n\r"
             "\t-z, --seed       specifies the seed phrase\n\r"
             "\t-s, --sign-type  specifies wallet sign type. Available options: sig_dil, sig_falcon\n\r"
-            "\t-x, --sha2     use sha256 hash function for seed hashing\n\r"
+            "\t-x, --sha2       use sha256 hash function for seed hashing\n\r"
+            "\t-0, --version0   use legacy Dashboard-compatible hashing. Implies sha256 automatically\n\r"
             "\t-i, --net-id     hex id of the net\n\r"
             "Example of usage for datum sign:\n\r\n\r"
             "\tUsing .dwallet file: cellframe-tool-sign --wallet /home/user1/wallets/mywal.dwallet -f ~/in.json -o ~/out.json\n\r\n\r"
@@ -137,10 +140,11 @@ int main(int argc, char **argv)
     bool l_beautification = false;
     bool l_create_wallet = false;
     bool l_get_wallet_addr = false;
+    bool l_legacy_seed_hash = false;
     bool l_sha256_hash = false;
     int optc = 0;
     int option_index = 0;
-    while ((optc = getopt_long(argc, argv, "w:p:f:o:bcs:d:hz:ai:vx", options, &option_index)) != -1){
+    while ((optc = getopt_long(argc, argv, "w:p:f:o:bcs:d:hz:ai:vx0", options, &option_index)) != -1){
         switch(optc){
         case 'w':{
             l_wallet_str = dap_strdup(optarg);
@@ -179,9 +183,12 @@ int main(int argc, char **argv)
             print_version();
             return 0;
         }break;
+        case '0':
+            l_legacy_seed_hash = true;
         case 'x':{
             l_sha256_hash = true;
         }break;
+        
         default:
             bad_option();
         }
@@ -204,7 +211,7 @@ int main(int argc, char **argv)
     }
 
     if (l_create_wallet){
-        int l_res = s_wallet_create(l_wallet_path, l_wallet_name, l_pwd, l_sign_type, l_seed_str, l_sha256_hash);
+        int l_res = s_wallet_create(l_wallet_path, l_wallet_name, l_pwd, l_sign_type, l_seed_str, l_sha256_hash, l_legacy_seed_hash);
         if (l_res)
             printf("Error %d (%s)\n\r", errno, strerror(errno));
         return l_res;
@@ -226,11 +233,22 @@ int main(int argc, char **argv)
             printf("Wallet addr for net with id %"DAP_UINT64_FORMAT_X":\n\r%s\n\r", l_net_id_ui64, l_addr_str);
             return 0;
         } else if (l_seed_str && l_sign_type) {
+            char *l_new_seed_str = l_seed_str;
             char l_seed_hash_str[DAP_CHAIN_HASH_FAST_STR_SIZE];
             size_t l_restore_str_size = 0;
+            if (l_legacy_seed_hash) {
+                l_new_seed_str = DAP_NEW_Z_SIZE(char, strlen(l_seed_str) + dap_strlen(l_pwd) + 1);
+                char *l_read = l_seed_str, *l_write = l_new_seed_str;
+                do {
+                    if ( !isspace(*l_read) )
+                        *l_write++ = *l_read;
+                } while (*l_read++);
+                if (l_pwd)
+                    strcpy(l_write, l_pwd);
+            }
             if (l_sha256_hash){
                 char hash[DAP_CHAIN_HASH_FAST_SIZE] = "", l_hash_str[DAP_CHAIN_HASH_FAST_STR_SIZE] = "";
-                sha256((uint8_t*)hash, (const uint8_t*)l_seed_str, strlen(l_seed_str));
+                sha256((uint8_t*)hash, (const uint8_t*)l_new_seed_str, strlen(l_new_seed_str));
                 l_hash_str[0] = '0';
                 l_hash_str[1] = 'x';
                 dap_htoa64(l_hash_str + 2, hash, DAP_CHAIN_HASH_FAST_SIZE);
@@ -328,9 +346,20 @@ int main(int argc, char **argv)
     if (l_seed_str && l_sign_type) {
             char l_seed_hash_str[DAP_CHAIN_HASH_FAST_STR_SIZE];
             size_t l_restore_str_size = 0;
+            char *l_new_seed_str = l_seed_str;
+            if (l_legacy_seed_hash) {
+                l_new_seed_str = DAP_NEW_Z_SIZE(char, strlen(l_seed_str) + dap_strlen(l_pwd) + 1);
+                char *l_read = l_seed_str, *l_write = l_new_seed_str;
+                do {
+                    if ( !isspace(*l_read) )
+                        *l_write++ = *l_read;
+                } while (*l_read++);
+                if (l_pwd)
+                    strcpy(l_write, l_pwd);
+            }
             if (l_sha256_hash){
                 char hash[DAP_CHAIN_HASH_FAST_SIZE] = "", l_hash_str[DAP_CHAIN_HASH_FAST_STR_SIZE] = "";
-                sha256((uint8_t*)hash, (const uint8_t*)l_seed_str, strlen(l_seed_str));
+                sha256((uint8_t*)hash, (const uint8_t*)l_new_seed_str, strlen(l_new_seed_str));
                 l_hash_str[0] = '0';
                 l_hash_str[1] = 'x';
                 dap_htoa64(l_hash_str + 2, hash, DAP_CHAIN_HASH_FAST_SIZE);
@@ -565,7 +594,7 @@ static char* convert_tx_to_json_string(dap_chain_datum_tx_t *a_tx, bool a_beauty
 
 
 
-static int s_wallet_create(const char *a_wallet_path, const char *a_wallet_name, const char *a_pass, const char *a_sig_type, const char *a_seed, bool a_sha256_seed){
+static int s_wallet_create(const char *a_wallet_path, const char *a_wallet_name, const char *a_pass, const char *a_sig_type, const char *a_seed, bool a_sha256_seed, bool a_dashboard_compat){
     dap_sign_type_t l_sig_type = dap_sign_type_from_str(a_sig_type);
     dap_chain_wallet_t *l_wallet = NULL;
 
@@ -586,11 +615,22 @@ static int s_wallet_create(const char *a_wallet_path, const char *a_wallet_name,
     size_t l_seed_size = 0;
 
     if(a_seed) {
+        char *l_new_seed = a_seed;
         char l_seed_hash_str[DAP_CHAIN_HASH_FAST_STR_SIZE];
         size_t l_restore_str_size = 0;
+        if (a_dashboard_compat) {
+            l_new_seed = DAP_NEW_Z_SIZE(char, strlen(a_seed) + dap_strlen(a_pass) + 1);
+            char *l_read = a_seed, *l_write = l_new_seed;
+            do {
+                if ( !isspace(*l_read) )
+                    *l_write++ = *l_read;
+            } while (*l_read++);
+            if (a_pass)
+                strcpy(l_write, a_pass);
+        }
         if (a_sha256_seed){
             char hash[DAP_CHAIN_HASH_FAST_SIZE] = "", l_hash_str[DAP_CHAIN_HASH_FAST_STR_SIZE] = "";
-            sha256((uint8_t*)hash, (const uint8_t*)a_seed, strlen(a_seed));
+            sha256((uint8_t*)hash, (const uint8_t*)l_new_seed, strlen(l_new_seed));
             l_hash_str[0] = '0';
             l_hash_str[1] = 'x';
             dap_htoa64(l_hash_str + 2, hash, DAP_CHAIN_HASH_FAST_SIZE);
