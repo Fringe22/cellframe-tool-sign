@@ -320,6 +320,9 @@ int main(int argc, char **argv)
         return -1;
     }
 
+    l_input_data = DAP_REALLOC_COUNT(l_input_data, l_total_bytes + 1);
+    l_input_data[l_total_bytes]='\0';
+
     if (l_in_file_path){
         fclose(l_input_file);
     }
@@ -569,10 +572,13 @@ static dap_chain_datum_tx_t* json_parse_input_tx (json_object* a_json_in)
         return NULL;
     }
     dap_chain_datum_tx_t *l_tx = NULL;
-    if (dap_chain_net_tx_create_by_json(a_json_in, NULL, NULL, &l_tx, NULL, NULL) == 0){
+    json_object *l_jobj_errors = json_object_new_array();
+    if (dap_chain_net_tx_create_by_json(a_json_in, NULL, l_jobj_errors, &l_tx, NULL, NULL) == 0){
         return l_tx;
     } else {
-        printf("Can't create tx\n\r");
+        const char *l_out_buf = json_object_to_json_string_ext(l_jobj_errors, JSON_C_TO_STRING_PRETTY);
+        printf("%s", l_out_buf);
+        json_object_put(l_jobj_errors);
         return NULL;
     }
 }
