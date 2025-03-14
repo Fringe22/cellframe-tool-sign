@@ -33,7 +33,34 @@ amd64:linux.rwd.bld:
       - /opt/buildtools/prepare_environment.sh amd64-linux
     script:
       - mkdir build && cd build && cmake .. && make
-      - /opt/buildtools/deploy_files.sh pub_cellframe linux/cellframe-tool-sign/$CI_COMMIT_REF_NAME/ cellframe-tool-sign 
+      - mv ./cellframe-tool-sign ./cellframe-tool-sign-amd64
+      - /opt/buildtools/deploy_files.sh pub_cellframe linux/cellframe-tool-sign/$CI_COMMIT_REF_NAME/ cellframe-tool-sign-amd64
+
+
+arm64:linux.rwd.bld:
+    extends: .build
+    stage: build
+
+    image: demlabs/debian/arm64:qt5
+    before_script: 
+      - /opt/buildtools/prepare_environment.sh amd64-linux
+    script:
+      - mkdir build && cd build && cmake .. && make
+      - mv ./cellframe-tool-sign ./cellframe-tool-sign-arm64
+      - /opt/buildtools/deploy_files.sh pub_cellframe linux/cellframe-tool-sign/$CI_COMMIT_REF_NAME/ cellframe-tool-sign-arm64
+
+arm32:linux.rwd.bld:
+    extends: .build
+    stage: build
+
+    image: demlabs/debian/arm32:qt5
+    before_script: 
+      - /opt/buildtools/prepare_environment.sh amd64-linux
+    script:
+      - mkdir build && cd build && cmake .. && make
+      - mv ./cellframe-tool-sign ./cellframe-tool-sign-arm32
+      - /opt/buildtools/deploy_files.sh pub_cellframe linux/cellframe-tool-sign/$CI_COMMIT_REF_NAME/ cellframe-tool-sign-arm32
+
 
 
       
