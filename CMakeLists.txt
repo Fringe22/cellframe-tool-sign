@@ -15,10 +15,13 @@ string(TIMESTAMP BUILD_TIMESTAMP "%d.%m.%Y")
 message("Build date: ${BUILD_TIMESTAMP}")
 message("Git SHA: ${GIT_COMMIT_HASH}")
 
+set(DAP_VERSION "${VERSION_MAJOR}.${VERSION_MINOR}-${VERSION_PATCH}")
+set(BUILD_TS "${BUILD_TIMESTAMP}")
+set(BUILD_HASH  "${GIT_COMMIT_HASH}")
 
-add_definitions("-DDAP_VERSION=\"${VERSION_MAJOR}.${VERSION_MINOR}-${VERSION_PATCH}\"")
-add_definitions("-DBUILD_TS=\"${BUILD_TIMESTAMP}\"")
-add_definitions("-DBUILD_HASH=\"${GIT_COMMIT_HASH}\"")
+add_definitions("-DDAP_VERSION=\"${DAP_VERSION}\"")
+add_definitions("-DBUILD_TS=\"${BUILD_TS}\"")
+add_definitions("-DBUILD_HASH=\"${BUILD_HASH}\"")
 
 set(CELLFRAME_MODULES "core chains network cs-none srv srv-datum srv-stake cs-esbocs srv-xchange srv-voting")
 set(SPHINCSPLUS_FLEX ON)
