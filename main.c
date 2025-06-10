@@ -573,7 +573,7 @@ static dap_chain_datum_tx_t* json_parse_input_tx (json_object* a_json_in)
     }
     dap_chain_datum_tx_t *l_tx = NULL;
     json_object *l_jobj_errors = json_object_new_array();
-    if (dap_chain_net_tx_create_by_json(a_json_in, NULL, l_jobj_errors, &l_tx, NULL, NULL) == 0){
+    if (dap_chain_tx_datum_from_json(a_json_in, NULL, l_jobj_errors, &l_tx, NULL, NULL) == 0){
         return l_tx;
     } else {
         const char *l_out_buf = json_object_to_json_string_ext(l_jobj_errors, JSON_C_TO_STRING_PRETTY);
