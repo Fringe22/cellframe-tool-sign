@@ -120,6 +120,10 @@ void print_version()
 int main(int argc, char **argv)
 {
     dap_set_appname("cellframe-tool-sign");
+#ifdef DAP_DEBUG_MODE
+    dap_log_level_set(L_DEBUG);
+    dap_log_set_external_output(LOGGER_OUTPUT_STDOUT, NULL);
+#endif
    
     if (argc == 1){
         bad_option();
@@ -446,7 +450,7 @@ int main(int argc, char **argv)
     if (l_out_file_path){
         fclose(l_output_file);
     }
-    if (out_bytes <= 0){
+    if (!out_bytes){
         printf("Can't write result\n\r");
         DAP_DELETE(l_out);
         DAP_DELETE(l_input_data);
@@ -610,7 +614,7 @@ static int s_wallet_create(const char *a_wallet_path, const char *a_wallet_name,
       exit( -2004 );
     }
 
-    if (dap_sign_type_is_depricated(l_sig_type))
+    if (dap_sign_type_is_deprecated(l_sig_type))
     {
         printf("Tesla, picnic, bliss algorithms is not supported, please, use another variant:\n\r%s",
                 dap_sign_get_str_recommended_types());
@@ -677,7 +681,7 @@ static int s_wallet_create(const char *a_wallet_path, const char *a_wallet_name,
         //                 argv[i], dap_sign_get_str_recommended_types());
         //         exit(-2007);
         //     }
-        //     if (dap_sign_type_is_depricated(l_types[l_count_signs]))
+        //     if (dap_sign_type_is_deprecated(l_types[l_count_signs]))
         //     {
         //         log_it( L_ERROR, "Tesla, picnic, bliss algorithms is not supported, please, use another variant:\n%s",
         //                 dap_sign_get_str_recommended_types());

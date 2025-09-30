@@ -37,3 +37,14 @@ set_property(TARGET ${PROJECT_NAME} APPEND_STRING PROPERTY LINK_FLAGS "-D_GNU_SO
 
 target_link_libraries(${PROJECT_NAME} m cellframe-sdk pthread)
 target_include_directories(${PROJECT_NAME} INTERFACE .)
+
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(CMAKE_C_FLAGS_DEBUG "-g -O0 -DDEBUG")
+    add_definitions("-DDAP_DEBUG_MODE")
+    message(STATUS "Debug build enabled")
+    message(STATUS "Debug flags: ${CMAKE_C_FLAGS_DEBUG}")
+else()
+    set(CMAKE_C_FLAGS_RELEASE "-O3 -DNDEBUG")
+    message(STATUS "Release build enabled")
+    message(STATUS "Release flags: ${CMAKE_C_FLAGS_RELEASE}")
+endif()
