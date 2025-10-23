@@ -62,5 +62,15 @@ arm32:linux.rwd.bld:
       - /opt/buildtools/deploy_files.sh pub_cellframe linux/cellframe-tool-sign/$CI_COMMIT_REF_NAME/ cellframe-tool-sign-arm32
 
 
+amd64:linux.dbg.bld:
+    extends: .build
+    stage: build
 
+    image: demlabs/debian/amd64:qt5
+    before_script: 
+      - /opt/buildtools/prepare_environment.sh amd64-linux
+    script:
+      - mkdir build && cd build && cmake .. -DCMAKE_BUILD_TYPE=Debug && make
+      - mv ./cellframe-tool-sign ./cellframe-tool-sign-dbg-amd64
+      - /opt/buildtools/deploy_files.sh pub_cellframe linux/cellframe-tool-sign/$CI_COMMIT_REF_NAME/ cellframe-tool-sign-dbg-amd64
       
