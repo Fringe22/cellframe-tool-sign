@@ -8,6 +8,7 @@ test/build
 *.txt.user.*
 *.autosave
 .devcontainer/*
+.cache/*
 # Object files
 *.o
 *.ko
