@@ -41,11 +41,11 @@ arm64:linux.rwd.bld:
     extends: .build
     stage: build
 
-    image: demlabs/debian/arm64:qt5
+    image: demlabs/debian/amd64:cross
     before_script: 
       - /opt/buildtools/prepare_environment.sh amd64-linux
     script:
-      - mkdir build && cd build && cmake .. && make
+      - mkdir build && cd build && cmake-arm64 .. && make
       - mv ./cellframe-tool-sign ./cellframe-tool-sign-arm64
       - /opt/buildtools/deploy_files.sh pub_cellframe linux/cellframe-tool-sign/$CI_COMMIT_REF_NAME/ cellframe-tool-sign-arm64
 
@@ -53,11 +53,11 @@ arm32:linux.rwd.bld:
     extends: .build
     stage: build
 
-    image: demlabs/debian/arm32:qt5
+    image: demlabs/debian/amd64:cross
     before_script: 
       - /opt/buildtools/prepare_environment.sh amd64-linux
     script:
-      - mkdir build && cd build && cmake .. && make
+      - mkdir build && cd build && cmake-arm32 .. && make
       - mv ./cellframe-tool-sign ./cellframe-tool-sign-arm32
       - /opt/buildtools/deploy_files.sh pub_cellframe linux/cellframe-tool-sign/$CI_COMMIT_REF_NAME/ cellframe-tool-sign-arm32
 
@@ -66,7 +66,7 @@ amd64:linux.dbg.bld:
     extends: .build
     stage: build
 
-    image: demlabs/debian/amd64:qt5
+    image: demlabs/debian/amd64:qt6
     before_script: 
       - /opt/buildtools/prepare_environment.sh amd64-linux
     script:
