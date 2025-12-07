@@ -23,19 +23,19 @@ add_definitions("-DDAP_VERSION=\"${DAP_VERSION}\"")
 add_definitions("-DBUILD_TS=\"${BUILD_TS}\"")
 add_definitions("-DBUILD_HASH=\"${BUILD_HASH}\"")
 
-set(CELLFRAME_MODULES "core chains network cs-none srv srv-datum srv-stake cs-esbocs srv-xchange srv-voting")
+set(CELLFRAME_MODULES "core chains network cs-none srv srv-datum srv-stake srv-stake-ext cs-esbocs srv-xchange srv-voting compose")
+option(BUILD_SHARED "Build SDK as shared library" OFF)  # Build static for standalone executable
 set(SPHINCSPLUS_FLEX ON)
 option(CELLFRAME_NO_OPTIMIZATION "Build without BMI BMI2 CPU instruction." ON)
 set(DAP_CRYPTO_XKCP_PLAINC ON)
 include (cellframe-sdk/dap-sdk/cmake/OS_Detection.cmake)
 add_subdirectory(cellframe-sdk)
-add_subdirectory(cellframe-sdk/dap-sdk)
 
 add_executable(${PROJECT_NAME} "main.c")
 
 set_property(TARGET ${PROJECT_NAME} APPEND_STRING PROPERTY LINK_FLAGS "-D_GNU_SOURCE")
 
-target_link_libraries(${PROJECT_NAME} m cellframe-sdk pthread)
+target_link_libraries(${PROJECT_NAME} m cellframe_sdk pthread)
 target_include_directories(${PROJECT_NAME} INTERFACE .)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
