@@ -36,6 +36,7 @@
 #include "dap_chain_wallet.h"
 #include "dap_file_utils.h"
 #include "json.h"
+#include "dap_json.h"
 #include "dap_chain_net_srv.h"
 #include "dap_chain_net_tx.h"
 #include "sha2.h"
@@ -61,7 +62,7 @@ static struct option const options[] =
   {"version", no_argument, 0, 'v'}
 };
 
-static dap_chain_datum_tx_t* json_parse_input_tx (json_object* a_in);
+static dap_chain_datum_tx_t* json_parse_input_tx (dap_json_t* a_in);
 static char* convert_tx_to_json_string(dap_chain_datum_tx_t *a_tx, bool a_beauty);
 static int s_wallet_create(const char *a_wallet_path, const char *a_wallet_name, const char *a_pass, const char *a_sig_type, const char *a_seed, bool a_sha256_seed, bool a_dashboard_compat);
 
@@ -332,7 +333,7 @@ int main(int argc, char **argv)
     }
 
     // Parse json
-    struct json_object *l_json = json_tokener_parse(l_input_data);
+    dap_json_t *l_json = dap_json_parse_string(l_input_data);
     if (!l_json){
         printf("Can't parse json\n\r");
         DAP_DELETE(l_input_data);
@@ -340,7 +341,7 @@ int main(int argc, char **argv)
     }
 
     // Make binary transaction
-    dap_chain_datum_tx_t *l_tx = json_parse_input_tx (l_json);
+    dap_chain_datum_tx_t *l_tx = json_parse_input_tx(l_json);
     if (!l_tx){
         printf("Can't create tx\n\r");
         DAP_DELETE(l_input_data);
@@ -526,13 +527,13 @@ static bool s_json_get_srv_uid(struct json_object *a_json, const char *a_key_ser
         return true;
     }
     else {
-        // Read service as name
+        // Read service as UID string (hex format like "0x0000000000000001")
         const char *l_service = s_json_get_text(a_json, a_key_service);
         if(l_service) {
-            dap_chain_net_srv_t *l_srv = dap_chain_net_srv_get_by_name(l_service);
-            if(!l_srv)
+            dap_chain_srv_uid_t l_srv_uid = dap_chain_srv_uid_from_str(l_service);
+            if(!l_srv_uid.uint64)
                 return false;
-            *a_out = l_srv->uid.uint64;
+            *a_out = l_srv_uid.uint64;
             return true;
         }
     }
@@ -570,19 +571,20 @@ static dap_pkey_t* s_json_get_pkey(struct json_object *a_json)
     return l_pub_key;
 }
 
-static dap_chain_datum_tx_t* json_parse_input_tx (json_object* a_json_in)
+static dap_chain_datum_tx_t* json_parse_input_tx (dap_json_t* a_json_in)
 {
     if (!a_json_in){
         return NULL;
     }
     dap_chain_datum_tx_t *l_tx = NULL;
-    json_object *l_jobj_errors = json_object_new_array();
+    dap_json_t *l_jobj_errors = dap_json_array_new();
     if (dap_chain_tx_datum_from_json(a_json_in, NULL, l_jobj_errors, &l_tx, NULL, NULL) == 0){
+        dap_json_object_free(l_jobj_errors);
         return l_tx;
     } else {
-        const char *l_out_buf = json_object_to_json_string_ext(l_jobj_errors, JSON_C_TO_STRING_PRETTY);
+        const char *l_out_buf = dap_json_to_string(l_jobj_errors);
         printf("%s", l_out_buf);
-        json_object_put(l_jobj_errors);
+        dap_json_object_free(l_jobj_errors);
         return NULL;
     }
 }
@@ -590,13 +592,13 @@ static dap_chain_datum_tx_t* json_parse_input_tx (json_object* a_json_in)
 
 static char* convert_tx_to_json_string(dap_chain_datum_tx_t *a_tx, bool a_beauty)
 {
-    json_object *l_out_json = json_object_new_object();
+    dap_json_t *l_out_json = dap_json_object_new();
     char *l_out = NULL;
 
     if (!dap_chain_net_tx_to_json(a_tx, l_out_json)){
-        const char *l_out_buf = json_object_to_json_string_ext(l_out_json, a_beauty ? JSON_C_TO_STRING_PRETTY : JSON_C_TO_STRING_PLAIN);
+        const char *l_out_buf = a_beauty ? dap_json_to_string_pretty(l_out_json) : dap_json_to_string(l_out_json);
         l_out = dap_strdup(l_out_buf);
-        json_object_put(l_out_json);
+        dap_json_object_free(l_out_json);
     }
 
     return l_out;
