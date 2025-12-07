@@ -41,7 +41,7 @@ arm64:linux.rwd.bld:
     extends: .build
     stage: build
 
-    image: demlabs/debian/arm64:qt5
+    image: demlabs/debian/arm64:qt6
     before_script: 
       - /opt/buildtools/prepare_environment.sh amd64-linux
     script:
